@@ -53,140 +53,303 @@
 
     <!-- Contenido principal -->
     <div class="flex-1 p-6">
-      <!-- Header del dashboard -->
-      <div class="mb-8">
-        @if (selectedCompany()) {
-          <h1 class="text-3xl font-bold text-white mb-2">{{ selectedCompany()!.nombre }} Dashboard</h1>
-          <p class="text-gray-400">{{ selectedCompany()!.sector }} | {{ selectedCompany()!.id.includes('pub') ? 'Public' : 'Private' }}</p>
-        } @else {
-          <h1 class="text-3xl font-bold text-white mb-2">Risk Radar Dashboard</h1>
-          <p class="text-gray-400">Selecciona una empresa para comenzar</p>
-        }
-      </div>
-
-      <!-- Credit Score (Nuevo diseño circular) -->
-      @if (companyScore()) {
+      @if (selectedCompany() && companyProfile()) {
+        <!-- Header con información de la empresa y acciones -->
         <div class="mb-8">
-          <div class="flex justify-center">
-            <div class="bg-gray-800 p-8 rounded-2xl border border-gray-700 shadow-xl backdrop-blur-sm">
-              <div class="flex flex-col items-center">
-                <!-- Círculo del score -->
-                <div class="relative w-72 h-72 mb-6">
-                  <!-- SVG para el segmento circular -->
-                  <svg 
-                    class="w-72 h-72 score-circle transform " 
-                    viewBox="0 0 300 300">
-                    
-                    <!-- Arco de fondo blanco (225° - lo que falta por completar) -->
-                    <path
-                      d="M 29.9 199.8 A 130 130 0 1 1 270.1 199.8"
-                      stroke="white"
-                      stroke-width="14"
-                      fill="none"
-                      stroke-linecap="round"
-                      class="opacity-30">
-                    </path>
-                    
-                    <!-- Arco de progreso (se llena según el score) -->
-                    <path
-                      d="M 29.9 199.8 A 130 130 0 1 1 270.1 199.8"
-                      [attr.stroke]="getScoreColor(companyScore()!.total)"
-                      stroke-width="14"
-                      fill="none"
-                      stroke-linecap="round"
-                      [attr.stroke-dasharray]="511"
-                      [attr.stroke-dashoffset]="511 - (companyScore()!.total / 100) * 511"
-                      class="transition-all duration-2000 ease-out">
-                    </path>
-                  </svg>
-                  
-                  <!-- Contenido del círculo -->
-                  <div class="absolute inset-0 flex flex-col items-center justify-center mt-2">
-                    <div class="text-7xl font-bold text-white mb-3 tracking-tight">
-                      {{ Math.round(companyScore()!.total * 10) }}
-                    </div>
-                    <div 
-                      class="text-xl font-bold tracking-wide"
-                      [style.color]="getScoreColor(companyScore()!.total)">
-                      {{ getScoreCategory(companyScore()!.total) }}
-                    </div>
-                  </div>
-                </div>
-                
-                <!-- Texto descriptivo -->
-                <div class="text-center">
-                  <p class="text-gray-400 text-sm mb-1">Clasificación de</p>
-                  <p class="text-white font-bold text-xl tracking-wider">RISK RADAR</p>
-                </div>
+          <div class="flex justify-between items-start">
+            <div>
+              <h1 class="text-3xl font-bold text-white mb-2">{{ selectedCompany()!.nombre }}</h1>
+              <div class="flex items-center space-x-4 text-gray-400">
+                <span>{{ selectedCompany()!.sector }}</span>
+                <span>•</span>
+                <span>Modelo {{ creditInfo()?.version || 'v1.3' }}</span>
+                <span>•</span>
+                <span>Actualizado {{ creditInfo()?.ultimaActualizacion | date:'short' }}</span>
               </div>
             </div>
-          </div>
-        </div>
-      }
-
-      <!-- Key Metrics -->
-      @if (currentMetrics()) {
-        <div class="mb-8">
-          <h2 class="text-xl font-semibold text-white mb-4">Key Metrics</h2>
-          <div class="grid grid-cols-3 gap-6">
-            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 metric-card">
-              <div class="text-gray-400 text-sm mb-2">Revenue</div>
-              <div class="text-2xl font-bold text-white">{{ currentMetrics()!.revenue }}</div>
-            </div>
-            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 metric-card">
-              <div class="text-gray-400 text-sm mb-2">Profit Margin</div>
-              <div class="text-2xl font-bold text-white">{{ currentMetrics()!.profitMargin }}</div>
-            </div>
-            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 metric-card">
-              <div class="text-gray-400 text-sm mb-2">Debt-to-Equity Ratio</div>
-              <div class="text-2xl font-bold text-white">{{ currentMetrics()!.debtEquityRatio }}</div>
+            <div class="flex space-x-3">
+              <button 
+                (click)="openSimulator()"
+                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                Simular Escenarios
+              </button>
+              <button class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors">
+                Exportar PDF
+              </button>
             </div>
           </div>
         </div>
-      }
 
-      <!-- Metrics Modifier -->
-      <div>
-        <h2 class="text-xl font-semibold text-white mb-4">Metrics Modifier</h2>
-        <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 space-y-6">
-          <div>
-            <label class="block text-gray-400 text-sm mb-2">Revenue Increase (%)</label>
-            <input 
-              type="text" 
-              placeholder="Enter percentage"
-              class="w-full bg-gray-700 text-white px-4 py-3 rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none">
-          </div>
-          
-          <div>
-            <label class="block text-gray-400 text-sm mb-2">Profit Margin Change (%)</label>
-            <input 
-              type="text" 
-              placeholder="Enter percentage"
-              class="w-full bg-gray-700 text-white px-4 py-3 rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none">
-          </div>
-          
-          <div>
-            <label class="block text-gray-400 text-sm mb-2">Debt-to-Equity Ratio Change</label>
-            <input 
-              type="text" 
-              placeholder="Enter change"
-              class="w-full bg-gray-700 text-white px-4 py-3 rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none">
+        <!-- Row 1: Summary Cards -->
+        <div class="grid grid-cols-4 gap-6 mb-8">
+          <!-- Score global -->
+          <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 col-span-1">
+            <div class="text-center">
+              <div class="text-4xl font-bold text-white mb-2">{{ companyScore()?.total?.toFixed(0) || '0' }}</div>
+              <div 
+                class="text-lg font-medium mb-1"
+                [style.color]="getScoreColor(companyScore()?.total || 0)">
+                {{ getScoreCategory(companyScore()?.total || 0) }}
+              </div>
+              <div class="text-sm text-gray-400">Score Crediticio</div>
+            </div>
           </div>
 
-          <div class="pt-4">
-            <button class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors w-full">
-              Calculate New Score
+          <!-- PD Estimada -->
+          <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+            <div class="text-center">
+              <div class="text-2xl font-bold text-white mb-2">{{ (creditInfo()?.pdEstimada || 0 * 100).toFixed(2) }}%</div>
+              <div class="text-sm text-gray-400">PD Estimada</div>
+            </div>
+          </div>
+
+          <!-- Límite Recomendado -->
+          <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+            <div class="text-center">
+              <div class="text-2xl font-bold text-white mb-2">${{ (creditInfo()?.limiteRecomendado || 0 / 1000).toFixed(0) }}K</div>
+              <div class="text-sm text-gray-400">Límite Recomendado</div>
+            </div>
+          </div>
+
+          <!-- Última Actualización -->
+          <div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+            <div class="text-center">
+              <div class="text-lg font-bold text-white mb-2">{{ creditInfo()?.ultimaActualizacion | date:'dd/MM' }}</div>
+              <div class="text-sm text-gray-400">Última Actualización</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: KPI Cards -->
+        @if (companyKPIs()) {
+          <div class="grid grid-cols-6 gap-4 mb-8">
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+              <div class="text-gray-400 text-sm mb-1">Ventas (12M)</div>
+              <div class="text-xl font-bold text-white">${{ companyKPIs()!.ventas12M }}M</div>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+              <div class="text-gray-400 text-sm mb-1">Margen</div>
+              <div class="text-xl font-bold text-white">{{ companyKPIs()!.margen }}%</div>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+              <div class="text-gray-400 text-sm mb-1">Liquidez</div>
+              <div class="text-xl font-bold text-white">{{ companyKPIs()!.liquidez.toFixed(1) }}</div>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+              <div class="text-gray-400 text-sm mb-1">DSO</div>
+              <div class="text-xl font-bold text-white">{{ companyKPIs()!.dso }} días</div>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+              <div class="text-gray-400 text-sm mb-1">Reputación</div>
+              <div class="text-xl font-bold text-white">{{ companyKPIs()!.reputacionDigital }}/100</div>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700">
+              <div class="text-gray-400 text-sm mb-1">Referencias</div>
+              <div class="text-xl font-bold text-white">{{ companyKPIs()!.numeroReferencias }}</div>
+            </div>
+          </div>
+        }
+
+        <!-- Navigation Tabs -->
+        <div class="mb-6">
+          <div class="flex space-x-1 bg-gray-800 p-1 rounded-lg border border-gray-700">
+            <button 
+              [class]="activeView() === 'overview' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
+              class="flex-1 py-3 px-4 rounded-md text-sm font-medium transition-colors"
+              (click)="setActiveView('overview')">
+              Vista General
+            </button>
+            <button 
+              [class]="activeView() === 'breakdown' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
+              class="flex-1 py-3 px-4 rounded-md text-sm font-medium transition-colors"
+              (click)="setActiveView('breakdown')">
+              Desglose de Factores
+            </button>
+            <button 
+              [class]="activeView() === 'comparison' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
+              class="flex-1 py-3 px-4 rounded-md text-sm font-medium transition-colors"
+              (click)="setActiveView('comparison')">
+              Comparativo Sectorial
+            </button>
+            <button 
+              [class]="activeView() === 'history' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
+              class="flex-1 py-3 px-4 rounded-md text-sm font-medium transition-colors"
+              (click)="setActiveView('history')">
+              Historial
             </button>
           </div>
         </div>
-      </div>
+
+        <!-- Contenido basado en la vista activa -->
+        <div class="space-y-6">
+          @switch (activeView()) {
+            @case ('overview') {
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Gráfico histórico simplificado -->
+                <app-score-history [score]="companyScore()!"></app-score-history>
+                
+                <!-- Desglose de factores simplificado -->
+                <app-factor-breakdown 
+                  [score]="companyScore()"
+                  [indicatorConfigs]="dataService.getIndicatorConfigs()"
+                  (showEvidence)="showEvidence()"
+                  (showFullCalculation)="showFullCalculationModal()">
+                </app-factor-breakdown>
+              </div>
+            }
+            
+            @case ('breakdown') {
+              <app-factor-breakdown 
+                [score]="companyScore()"
+                [indicatorConfigs]="dataService.getIndicatorConfigs()"
+                (showEvidence)="showEvidence()"
+                (showFullCalculation)="showFullCalculationModal()">
+              </app-factor-breakdown>
+            }
+            
+            @case ('comparison') {
+              <app-sector-comparison 
+                [comparison]="sectorComparison()"
+                [companyScore]="companyScore()?.total || 0"
+                (selectPeer)="onSelectPeer($event)"
+                (copyScenarioEvent)="onCopyScenario($event)"
+                (openDetailedComparison)="onOpenDetailedComparison()">
+              </app-sector-comparison>
+            }
+            
+            @case ('history') {
+              <app-score-history [score]="companyScore()!"></app-score-history>
+            }
+          }
+        </div>
+
+      } @else {
+        <!-- Estado inicial -->
+        <div class="text-center p-8">
+          <h1 class="text-3xl font-bold text-white mb-2">Risk Radar Dashboard</h1>
+          <p class="text-gray-400">Selecciona una empresa para comenzar el análisis crediticio</p>
+        </div>
+      }
     </div>
   </div>
 
+  <!-- Modales y overlays -->
+  
   <!-- Company Selector Modal -->
   <app-company-selector-modal
     *ngIf="showCompanyModal()"
     (companySelected)="onCompanySelected($event)"
     (closed)="closeCompanyModal()">
   </app-company-selector-modal>
+
+  <!-- Simulation Panel -->
+  @if (showSimulator()) {
+    <app-simulation-panel
+      #simulationPanel
+      [originalIndicators]="companyIndicators()"
+      [originalScore]="companyScore()?.total || 0"
+      (simulate)="onSimulate($event)"
+      (saveScenario)="onSaveScenario($event)"
+      (resetSimulation)="onResetSimulation()"
+      (closeSimulator)="closeSimulator()">
+    </app-simulation-panel>
+  }
+
+  <!-- Evidence Modal -->
+  @if (showEvidenceModal()) {
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-gray-800 rounded-lg border border-gray-700 w-full max-w-2xl max-h-[80vh] overflow-y-auto">
+        <div class="flex justify-between items-center p-6 border-b border-gray-700">
+          <h2 class="text-xl font-bold text-white">Evidencias del Score</h2>
+          <button 
+            (click)="closeEvidenceModal()"
+            class="text-gray-400 hover:text-white transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="p-6">
+          <div class="space-y-4">
+            @for (evidence of evidences(); track evidence.id) {
+              <div class="bg-gray-700 p-4 rounded-lg">
+                <div class="flex justify-between items-start mb-2">
+                  <div class="flex items-center space-x-2">
+                    <span 
+                      [class]="'bg-' + (evidence.tipo === 'ERP' ? 'blue' : evidence.tipo === 'REVIEWS' ? 'purple' : 'green') + '-600'"
+                      class="px-2 py-1 rounded text-xs text-white">
+                      {{ evidence.tipo }}
+                    </span>
+                    <span class="text-white font-medium">{{ evidence.descripcion }}</span>
+                  </div>
+                  <span class="text-gray-400 text-sm">{{ evidence.confianza * 100 }}%</span>
+                </div>
+                <div class="text-gray-400 text-sm mb-2">{{ evidence.fuente }}</div>
+                <div class="text-gray-500 text-xs">{{ evidence.fecha | date:'short' }}</div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Full Calculation Modal -->
+  @if (showFullCalculation()) {
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-gray-800 rounded-lg border border-gray-700 w-full max-w-4xl max-h-[80vh] overflow-y-auto">
+        <div class="flex justify-between items-center p-6 border-b border-gray-700">
+          <h2 class="text-xl font-bold text-white">Cálculo Completo del Score</h2>
+          <button 
+            (click)="closeFullCalculationModal()"
+            class="text-gray-400 hover:text-white transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="p-6">
+          <div class="space-y-6">
+            <div>
+              <h3 class="text-lg font-semibold text-white mb-4">Fórmula del Modelo {{ creditInfo()?.version }}</h3>
+              <div class="bg-gray-700 p-4 rounded-lg font-mono text-sm text-gray-300">
+                Score = Σ(peso_i × f_normalizada(indicador_i))
+              </div>
+            </div>
+            
+            <div>
+              <h3 class="text-lg font-semibold text-white mb-4">Desglose Detallado</h3>
+              <div class="space-y-3">
+                @for (item of companyScore()?.breakdown || []; track item.key) {
+                  <div class="bg-gray-700 p-4 rounded-lg">
+                    <div class="grid grid-cols-2 gap-4">
+                      <div>
+                        <div class="text-white font-medium">{{ item.nombre }}</div>
+                        <div class="text-gray-400 text-sm">Peso: {{ (item.peso * 100).toFixed(1) }}%</div>
+                      </div>
+                      <div class="text-right">
+                        <div class="text-white font-bold">{{ item.contribucion.toFixed(2) }}</div>
+                        <div class="text-gray-400 text-sm">Contribución</div>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+            
+            <div class="flex space-x-3">
+              <button 
+                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
+                Exportar JSON
+              </button>
+              <button 
+                class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors">
+                Descargar Detalle
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
 </div>

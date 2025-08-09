@@ -9,7 +9,19 @@ import {
   ScoreBreakdownItem,
   IndicatorKey,
   CompanyComparison,
-  IndicatorConfig
+  IndicatorConfig,
+  CompanyProfile,
+  CreditInfo,
+  CompanyKPIs,
+  ScoreHistory,
+  TimelineEvent,
+  SectorComparison,
+  PeerCompany,
+  Evidence,
+  SimulationParameters,
+  SimulationResults,
+  WaterfallItem,
+  SimulationScenario
 } from '../models/types';
 
 @Injectable({
@@ -317,5 +329,308 @@ export class DataService {
         });
       });
     });
+  }
+
+  // Nuevos métodos para las funcionalidades del dashboard
+
+  getCompanyProfile(companyId: string): Observable<CompanyProfile> {
+    return new Observable(observer => {
+      Promise.all([
+        this.getCompanyIndicators(companyId).toPromise(),
+        this.getCreditInfo(companyId).toPromise(),
+        this.getCompanyKPIs(companyId).toPromise(),
+        this.getScoreHistory(companyId).toPromise(),
+        this.getEvidences(companyId).toPromise(),
+        this.getSectorComparison(companyId).toPromise()
+      ]).then(([indicators, creditInfo, kpis, history, evidences, sectorComparison]) => {
+        const company = this.companies.find(c => c.id === companyId)!;
+        const score = this.calculateScore(indicators!.indicadores);
+        
+        observer.next({
+          company,
+          creditInfo: creditInfo!,
+          kpis: kpis!,
+          scoreHistory: history!,
+          evidencias: evidences!,
+          sectorComparison: sectorComparison!,
+          indicadores: indicators!.indicadores,
+          ultimoScore: score
+        });
+        observer.complete();
+      });
+    });
+  }
+
+  getCreditInfo(companyId: string): Observable<CreditInfo> {
+    const scores = {
+      comp1: 95, comp2: 75, comp3: 50, comp4: 30, comp5: 15
+    };
+    
+    const score = scores[companyId as keyof typeof scores] || 50;
+    const pd = this.calculatePD(score);
+    
+    return of({
+      score,
+      pdEstimada: pd,
+      limiteRecomendado: this.calculateCreditLimit(score),
+      ultimaActualizacion: new Date(),
+      version: 'v1.3'
+    }).pipe(delay(200));
+  }
+
+  getCompanyKPIs(companyId: string): Observable<CompanyKPIs> {
+    const mockKPIs: Record<string, CompanyKPIs> = {
+      comp1: {
+        ventas12M: 120,
+        margen: 18,
+        liquidez: 2.5,
+        dso: 25,
+        reputacionDigital: 92,
+        numeroReferencias: 15
+      },
+      comp2: {
+        ventas12M: 850,
+        margen: 8,
+        liquidez: 1.8,
+        dso: 45,
+        reputacionDigital: 78,
+        numeroReferencias: 12
+      },
+      comp3: {
+        ventas12M: 320,
+        margen: 4,
+        liquidez: 1.2,
+        dso: 65,
+        reputacionDigital: 65,
+        numeroReferencias: 8
+      },
+      comp4: {
+        ventas12M: 95,
+        margen: 1,
+        liquidez: 0.9,
+        dso: 85,
+        reputacionDigital: 45,
+        numeroReferencias: 3
+      },
+      comp5: {
+        ventas12M: 45,
+        margen: -3,
+        liquidez: 0.6,
+        dso: 120,
+        reputacionDigital: 25,
+        numeroReferencias: 1
+      }
+    };
+
+    return of(mockKPIs[companyId] || mockKPIs['comp1']).pipe(delay(150));
+  }
+
+  getScoreHistory(companyId: string): Observable<ScoreHistory[]> {
+    // Generar historial simulado para los últimos 12 meses
+    const history: ScoreHistory[] = [];
+    const baseScores: Record<string, number> = {
+      comp1: 95, comp2: 75, comp3: 50, comp4: 30, comp5: 15
+    };
+    const baseScore = baseScores[companyId] || 50;
+
+    for (let i = 11; i >= 0; i--) {
+      const fecha = new Date();
+      fecha.setMonth(fecha.getMonth() - i);
+      
+      // Variación aleatoria del score
+      const variation = (Math.random() - 0.5) * 10;
+      const score = Math.max(0, Math.min(100, baseScore + variation));
+      
+      const eventos: TimelineEvent[] = [];
+      
+      // Agregar eventos ocasionales
+      if (Math.random() > 0.7) {
+        eventos.push({
+          fecha,
+          tipo: 'FINANCIAL_UPDATE',
+          descripcion: 'Actualización de estados financieros',
+          impacto: variation / 2
+        });
+      }
+      
+      if (Math.random() > 0.9) {
+        eventos.push({
+          fecha,
+          tipo: 'PAYMENT_ISSUE',
+          descripcion: 'Retraso en pago reportado',
+          impacto: -3
+        });
+      }
+
+      history.push({
+        fecha,
+        score,
+        eventos
+      });
+    }
+
+    return of(history).pipe(delay(200));
+  }
+
+  getEvidences(companyId: string): Observable<Evidence[]> {
+    const evidences: Evidence[] = [
+      {
+        id: '1',
+        tipo: 'ERP',
+        descripcion: 'Estados financieros Q4 2024',
+        fuente: 'Sistema ERP SAP',
+        fecha: new Date('2024-12-31'),
+        confianza: 0.95,
+        linkDocumento: '#'
+      },
+      {
+        id: '2',
+        tipo: 'REFERENCIAS',
+        descripcion: 'Referencias comerciales verificadas',
+        fuente: 'Proveedores principales',
+        fecha: new Date('2024-11-15'),
+        confianza: 0.88
+      },
+      {
+        id: '3',
+        tipo: 'REVIEWS',
+        descripcion: 'Análisis de reputación digital',
+        fuente: 'Redes sociales y reviews',
+        fecha: new Date('2024-12-01'),
+        confianza: 0.75
+      }
+    ];
+
+    return of(evidences).pipe(delay(100));
+  }
+
+  getSectorComparison(companyId: string): Observable<SectorComparison> {
+    const company = this.companies.find(c => c.id === companyId)!;
+    const scores: Record<string, number> = {
+      comp1: 95, comp2: 75, comp3: 50, comp4: 30, comp5: 15
+    };
+    const companyScore = scores[companyId] || 50;
+
+    // Mock data para comparación sectorial
+    const comparison: SectorComparison = {
+      percentiles: {
+        p10: 20,
+        p25: 35,
+        p50: 55,
+        p75: 75,
+        p90: 90
+      },
+      posicionEmpresa: this.calculatePercentile(companyScore),
+      ranking: this.calculateRanking(companyScore, company.sectorId),
+      totalEmpresas: 125,
+      topPeers: this.generatePeers('top', company.sectorId),
+      bottomPeers: this.generatePeers('bottom', company.sectorId)
+    };
+
+    return of(comparison).pipe(delay(250));
+  }
+
+  simulateScore(originalIndicators: IndicatorValue[], parameters: SimulationParameters): Observable<SimulationResults> {
+    // Simular cambios en indicadores
+    const newIndicators = originalIndicators.map(ind => {
+      let newValue = ind.valor;
+      
+      switch (ind.key) {
+        case 'crecimientoIngresos':
+          newValue = ind.valor + parameters.ventasDelta;
+          break;
+        case 'cumplimientoPagos':
+          newValue = Math.max(0, Math.min(100, ind.valor + parameters.cumplimientoPagosDelta));
+          break;
+        case 'liquidezCorriente':
+          // DSO afecta liquidez
+          const dsoImpact = parameters.dsoMejora * 0.01;
+          newValue = ind.valor + dsoImpact;
+          break;
+      }
+      
+      return { ...ind, valor: newValue };
+    });
+
+    const originalScore = this.calculateScore(originalIndicators);
+    const newScore = this.calculateScore(newIndicators);
+    
+    const results: SimulationResults = {
+      nuevoScore: newScore.total,
+      deltaScore: newScore.total - originalScore.total,
+      nuevaPD: this.calculatePD(newScore.total),
+      nuevoLimite: this.calculateCreditLimit(newScore.total),
+      factoresAfectados: newScore.breakdown,
+      waterfall: this.generateWaterfall(originalScore, newScore)
+    };
+
+    return of(results).pipe(delay(300));
+  }
+
+  // Métodos auxiliares
+
+  private calculatePD(score: number): number {
+    // Fórmula simplificada: PD disminuye exponencialmente con el score
+    return Math.max(0.001, Math.min(0.5, Math.exp(-(score - 20) / 25)));
+  }
+
+  private calculateCreditLimit(score: number): number {
+    // Límite base según score
+    const baseLimit = score * 1000; // Base: score * 1000
+    return Math.round(baseLimit / 1000) * 1000; // Redondear a miles
+  }
+
+  private calculatePercentile(score: number): number {
+    // Simplificado: convertir score a percentil
+    return Math.max(1, Math.min(99, score));
+  }
+
+  private calculateRanking(score: number, sectorId: string): number {
+    // Ranking simulado basado en score
+    const totalCompanies = 125;
+    const percentile = this.calculatePercentile(score);
+    return Math.max(1, Math.round(totalCompanies * (100 - percentile) / 100));
+  }
+
+  private generatePeers(type: 'top' | 'bottom', sectorId: string): PeerCompany[] {
+    const peers: PeerCompany[] = [];
+    const baseScores = type === 'top' ? [95, 92, 88, 85, 82] : [25, 22, 18, 15, 12];
+    
+    baseScores.forEach((score, index) => {
+      peers.push({
+        id: `peer_${type}_${index}`,
+        nombre: `${type === 'top' ? 'Líder' : 'Empresa'} Sectorial ${index + 1}`,
+        score,
+        kpis: {
+          ventas12M: 100 + (score * 2),
+          margen: score / 10,
+          liquidez: 0.5 + (score / 100)
+        },
+        cambioYoY: (Math.random() - 0.5) * 20
+      });
+    });
+
+    return peers;
+  }
+
+  private generateWaterfall(originalScore: Score, newScore: Score): WaterfallItem[] {
+    const waterfall: WaterfallItem[] = [];
+    
+    // Comparar breakdown items
+    originalScore.breakdown.forEach(originalItem => {
+      const newItem = newScore.breakdown.find(item => item.key === originalItem.key);
+      if (newItem) {
+        const delta = newItem.contribucion - originalItem.contribucion;
+        if (Math.abs(delta) > 0.1) { // Solo mostrar cambios significativos
+          waterfall.push({
+            factor: originalItem.nombre,
+            contribucion: delta,
+            tipo: delta > 0 ? 'POSITIVO' : 'NEGATIVO'
+          });
+        }
+      }
+    });
+
+    return waterfall;
   }
 }

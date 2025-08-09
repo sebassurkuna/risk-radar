@@ -1,0 +1,37 @@
+/* Factor Breakdown Component Styles */
+
+.bg-gray-750 {
+  background-color: rgb(55, 65, 81);
+}
+
+/* Animaciones para el donut chart */
+@keyframes drawCircle {
+  from {
+    stroke-dashoffset: 377; /* circumference */
+  }
+  to {
+    stroke-dashoffset: var(--target-offset);
+  }
+}
+
+/* Hover effects */
+.factor-item:hover .factor-bar {
+  transform: scaleY(1.05);
+}
+
+/* Transiciones suaves */
+.transition-all {
+  transition: all 0.3s ease;
+}
+
+/* Estilos para el tooltip (si se implementa) */
+.tooltip {
+  position: absolute;
+  background: rgba(0, 0, 0, 0.9);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 1000;
+}

@@ -1,1 +1,186 @@
-<p>sector-comparison works!</p>
+<div class="bg-gray-800 p-6 rounded-lg border border-gray-700">
+  <div class="flex justify-between items-center mb-6">
+    <h3 class="text-xl font-semibold text-white">Comparativo Sectorial</h3>
+    <div class="text-sm text-gray-400">
+      Posición {{ comparison?.ranking || 0 }} de {{ comparison?.totalEmpresas || 0 }}
+    </div>
+  </div>
+
+  <!-- Boxplot Visual -->
+  <div class="mb-6">
+    <div class="relative h-24 bg-gray-700 rounded-lg p-4">
+      <!-- Título del gráfico -->
+      <div class="text-center text-sm text-gray-400 mb-2">
+        Distribución del Score Sectorial
+      </div>
+      
+      <!-- Línea de base del boxplot -->
+      <div class="relative h-8">
+        <!-- Línea horizontal principal -->
+        <div class="absolute top-1/2 w-full h-0.5 bg-gray-600"></div>
+        
+        <!-- Percentiles como líneas verticales -->
+        @if (comparison) {
+          <!-- P10 -->
+          <div 
+            class="absolute top-0 h-8 w-0.5 bg-red-400"
+            [style.left.%]="comparison.percentiles.p10">
+            <div class="absolute -top-5 -left-4 text-xs text-red-400">P10</div>
+          </div>
+          
+          <!-- P25 (Q1) -->
+          <div 
+            class="absolute top-1 h-6 w-0.5 bg-yellow-400"
+            [style.left.%]="comparison.percentiles.p25">
+            <div class="absolute -top-5 -left-4 text-xs text-yellow-400">Q1</div>
+          </div>
+          
+          <!-- P50 (Mediana) -->
+          <div 
+            class="absolute top-0 h-8 w-1 bg-blue-400"
+            [style.left.%]="comparison.percentiles.p50">
+            <div class="absolute -top-5 -left-6 text-xs text-blue-400">Med</div>
+          </div>
+          
+          <!-- P75 (Q3) -->
+          <div 
+            class="absolute top-1 h-6 w-0.5 bg-yellow-400"
+            [style.left.%]="comparison.percentiles.p75">
+            <div class="absolute -top-5 -left-4 text-xs text-yellow-400">Q3</div>
+          </div>
+          
+          <!-- P90 -->
+          <div 
+            class="absolute top-0 h-8 w-0.5 bg-green-400"
+            [style.left.%]="comparison.percentiles.p90">
+            <div class="absolute -top-5 -left-4 text-xs text-green-400">P90</div>
+          </div>
+          
+          <!-- Posición de la empresa -->
+          <div 
+            class="absolute top-0 h-8 w-1 bg-white shadow-lg"
+            [style.left.%]="comparison.posicionEmpresa">
+            <div class="absolute -top-8 -left-8 text-xs text-white font-bold bg-black px-1 rounded">
+              {{ companyScore || 0 }}
+            </div>
+            <div class="absolute top-8 -left-6 text-xs text-white">Empresa</div>
+          </div>
+        }
+      </div>
+      
+      <!-- Escala inferior -->
+      <div class="flex justify-between text-xs text-gray-500 mt-2">
+        <span>0</span>
+        <span>25</span>
+        <span>50</span>
+        <span>75</span>
+        <span>100</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estadísticas del percentil -->
+  @if (comparison) {
+    <div class="grid grid-cols-3 gap-4 mb-6">
+      <div class="text-center">
+        <div class="text-2xl font-bold text-white">{{ comparison.posicionEmpresa.toFixed(0) }}</div>
+        <div class="text-sm text-gray-400">Percentil</div>
+      </div>
+      <div class="text-center">
+        <div class="text-2xl font-bold text-white">{{ comparison.ranking }}</div>
+        <div class="text-sm text-gray-400">Ranking</div>
+      </div>
+      <div class="text-center">
+        <div class="text-2xl font-bold text-white">{{ comparison.totalEmpresas }}</div>
+        <div class="text-sm text-gray-400">Total Empresas</div>
+      </div>
+    </div>
+  }
+
+  <!-- Pestañas Top/Bottom -->
+  <div class="mb-4">
+    <div class="flex space-x-1 bg-gray-700 p-1 rounded-lg">
+      <button 
+        [class]="activeTab() === 'top' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
+        class="flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors"
+        (click)="activeTab.set('top')">
+        Top 5 Peers
+      </button>
+      <button 
+        [class]="activeTab() === 'bottom' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white'"
+        class="flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors"
+        (click)="activeTab.set('bottom')">
+        Bottom 5 Peers
+      </button>
+    </div>
+  </div>
+
+  <!-- Lista de peers -->
+  <div class="space-y-3">
+    @if (comparison) {
+      @for (peer of activeTab() === 'top' ? comparison.topPeers : comparison.bottomPeers; track peer.id) {
+        <div 
+          class="bg-gray-700 p-4 rounded-lg hover:bg-gray-650 transition-colors cursor-pointer"
+          (click)="selectPeer.emit(peer)">
+          <div class="flex justify-between items-start">
+            <div class="flex-1">
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="font-medium text-white">{{ peer.nombre }}</h4>
+                <div class="flex items-center space-x-2">
+                  <span 
+                    class="text-lg font-bold"
+                    [class]="getScoreColor(peer.score)">
+                    {{ peer.score.toFixed(0) }}
+                  </span>
+                  <span 
+                    class="text-sm"
+                    [class]="peer.cambioYoY >= 0 ? 'text-green-400' : 'text-red-400'">
+                    {{ peer.cambioYoY >= 0 ? '+' : '' }}{{ peer.cambioYoY.toFixed(1) }}%
+                  </span>
+                </div>
+              </div>
+              
+              <!-- Mini KPIs con sparklines simuladas -->
+              <div class="grid grid-cols-3 gap-3 text-xs">
+                @if (peer.kpis.ventas12M) {
+                  <div>
+                    <span class="text-gray-400">Ventas:</span>
+                    <span class="text-white ml-1">${{ peer.kpis.ventas12M }}M</span>
+                  </div>
+                }
+                @if (peer.kpis.margen) {
+                  <div>
+                    <span class="text-gray-400">Margen:</span>
+                    <span class="text-white ml-1">{{ peer.kpis.margen }}%</span>
+                  </div>
+                }
+                @if (peer.kpis.liquidez) {
+                  <div>
+                    <span class="text-gray-400">Liquidez:</span>
+                    <span class="text-white ml-1">{{ peer.kpis.liquidez.toFixed(1) }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+            
+            <!-- Botón de copiar escenario -->
+            <button 
+              class="ml-4 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded transition-colors"
+              (click)="copyScenario(peer, $event)">
+              Copiar
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Botón para ver comparativo completo -->
+  <div class="mt-6 pt-4 border-t border-gray-700">
+    <button 
+      (click)="openDetailedComparison.emit()"
+      class="w-full bg-gray-700 hover:bg-gray-600 text-white px-4 py-3 rounded-lg transition-colors text-sm font-medium">
+      Ver comparativo detallado
+    </button>
+  </div>
+</div>

@@ -1,0 +1,54 @@
+/* Score History Component Styles */
+
+/* Chart container */
+.chart-container {
+  position: relative;
+  background: linear-gradient(to bottom, transparent 0%, rgba(59, 130, 246, 0.1) 100%);
+}
+
+/* Hover effects for chart points */
+.chart-point:hover {
+  r: 6;
+  stroke-width: 3;
+}
+
+/* Timeline styles */
+.timeline-line {
+  background: linear-gradient(to bottom, #374151 0%, transparent 100%);
+}
+
+/* Event icons */
+.event-icon {
+  box-shadow: 0 0 0 2px rgba(55, 65, 81, 1);
+}
+
+/* Animation for chart line */
+@keyframes drawLine {
+  from {
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 0;
+  }
+}
+
+.score-line {
+  animation: drawLine 2s ease-in-out;
+}
+
+/* Smooth transitions */
+.transition-all {
+  transition: all 0.3s ease;
+}
+
+/* Grid line styles */
+.grid-line {
+  opacity: 0.2;
+  transition: opacity 0.3s ease;
+}
+
+.grid-line:hover {
+  opacity: 0.4;
+}

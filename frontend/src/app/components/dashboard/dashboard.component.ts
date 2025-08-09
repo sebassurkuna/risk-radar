@@ -1,10 +1,27 @@
-import { Component, signal, computed } from '@angular/core';
+import { Component, signal, computed, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ScoreCardComponent } from '../score-card/score-card.component';
 import { CompanySelectorModalComponent } from '../company-selector-modal/company-selector-modal.component';
+import { FactorBreakdownComponent } from '../factor-breakdown/factor-breakdown.component';
+import { SectorComparisonComponent } from '../sector-comparison/sector-comparison.component';
+import { SimulationPanelComponent } from '../simulation-panel/simulation-panel.component';
+import { ScoreHistoryComponent } from '../score-history/score-history.component';
 import { DataService } from '../../services/data.service';
-import { Company, Score, IndicatorValue } from '../../models/types';
+import { 
+  Company, 
+  Score, 
+  IndicatorValue, 
+  CompanyProfile, 
+  CreditInfo, 
+  CompanyKPIs, 
+  ScoreHistory, 
+  SectorComparison, 
+  Evidence,
+  SimulationParameters,
+  SimulationResults,
+  PeerCompany
+} from '../../models/types';
 
 @Component({
   selector: 'app-dashboard',
@@ -12,8 +29,11 @@ import { Company, Score, IndicatorValue } from '../../models/types';
   imports: [
     CommonModule,
     FormsModule,
-    ScoreCardComponent,
-    CompanySelectorModalComponent
+    CompanySelectorModalComponent,
+    FactorBreakdownComponent,
+    SectorComparisonComponent,
+    SimulationPanelComponent,
+    ScoreHistoryComponent
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
@@ -28,6 +48,25 @@ export class DashboardComponent {
   companies = signal<Company[]>([]);
   companyIndicators = signal<IndicatorValue[]>([]);
 
+  // Nuevos signals para funcionalidades del dashboard
+  companyProfile = signal<CompanyProfile | null>(null);
+  creditInfo = signal<CreditInfo | null>(null);
+  companyKPIs = signal<CompanyKPIs | null>(null);
+  scoreHistory = signal<ScoreHistory[]>([]);
+  sectorComparison = signal<SectorComparison | null>(null);
+  evidences = signal<Evidence[]>([]);
+
+  // Estados de UI
+  showSimulator = signal(false);
+  showEvidenceModal = signal(false);
+  showFullCalculation = signal(false);
+  activeView = signal<'overview' | 'breakdown' | 'comparison' | 'history'>('overview');
+
+  // Simulación
+  simulationResults = signal<SimulationResults | null>(null);
+  
+  @ViewChild(SimulationPanelComponent) simulationPanel?: SimulationPanelComponent;
+
   // Hacer Math disponible en el template
   Math = Math;
 
@@ -40,26 +79,6 @@ export class DashboardComponent {
       company.nombre.toLowerCase().includes(search) ||
       company.sector.toLowerCase().includes(search)
     );
-  });
-
-  // Computed para métricas calculadas de la empresa seleccionada
-  currentMetrics = computed(() => {
-    const company = this.selectedCompany();
-    if (!company) return null;
-
-    const indicators = this.companyIndicators();
-    if (!indicators.length) return null;
-
-    // Simulamos métricas basadas en los indicadores
-    const revenue = this.getMetricValue('crecimientoIngresos', indicators) * 1000 + 100; // Base 100M + crecimiento
-    const profitMargin = this.getMetricValue('margenNeto', indicators) * 100;
-    const debtEquityRatio = this.getMetricValue('apalancamiento', indicators);
-
-    return {
-      revenue: `$${Math.round(revenue)}M`,
-      profitMargin: `${Math.round(profitMargin)}%`,
-      debtEquityRatio: debtEquityRatio.toFixed(1)
-    };
   });
 
   constructor(public dataService: DataService) {
@@ -76,11 +95,6 @@ export class DashboardComponent {
     this.dataService.getCompanies().subscribe(companies => {
       this.companies.set(companies);
     });
-  }
-
-  private getMetricValue(indicatorKey: string, indicators: IndicatorValue[]): number {
-    const indicator = indicators.find(ind => ind.key === indicatorKey);
-    return indicator ? indicator.valor : 0;
   }
 
   onSearchInput(event: Event) {
@@ -108,11 +122,89 @@ export class DashboardComponent {
 
   private loadCompanyData(company: Company) {
     this.isLoading.set(true);
-    this.dataService.getCompanyIndicators(company.id).subscribe(data => {
-      this.companyIndicators.set(data.indicadores);
-      this.companyScore.set(this.dataService.calculateScore(data.indicadores));
+    
+    // Cargar todos los datos de la empresa
+    this.dataService.getCompanyProfile(company.id).subscribe(profile => {
+      this.companyProfile.set(profile);
+      this.companyIndicators.set(profile.indicadores);
+      this.companyScore.set(profile.ultimoScore);
+      this.creditInfo.set(profile.creditInfo);
+      this.companyKPIs.set(profile.kpis);
+      this.scoreHistory.set(profile.scoreHistory);
+      this.sectorComparison.set(profile.sectorComparison);
+      this.evidences.set(profile.evidencias);
       this.isLoading.set(false);
     });
+  }
+
+  // Métodos para el simulador
+  openSimulator() {
+    this.showSimulator.set(true);
+  }
+
+  closeSimulator() {
+    this.showSimulator.set(false);
+    this.simulationResults.set(null);
+  }
+
+  onSimulate(parameters: SimulationParameters) {
+    const indicators = this.companyIndicators();
+    if (indicators.length > 0) {
+      this.dataService.simulateScore(indicators, parameters).subscribe(results => {
+        this.simulationResults.set(results);
+        // Actualizar el panel de simulación si está disponible
+        if (this.simulationPanel) {
+          this.simulationPanel.updateResults(results);
+        }
+      });
+    }
+  }
+
+  onSaveScenario(data: { name: string; parameters: SimulationParameters }) {
+    // En una implementación real, esto guardaría el escenario
+    console.log('Guardar escenario:', data);
+  }
+
+  onResetSimulation() {
+    this.simulationResults.set(null);
+  }
+
+  // Métodos para evidencias
+  showEvidence() {
+    this.showEvidenceModal.set(true);
+  }
+
+  closeEvidenceModal() {
+    this.showEvidenceModal.set(false);
+  }
+
+  showFullCalculationModal() {
+    this.showFullCalculation.set(true);
+  }
+
+  closeFullCalculationModal() {
+    this.showFullCalculation.set(false);
+  }
+
+  // Métodos para comparativo sectorial
+  onSelectPeer(peer: PeerCompany) {
+    console.log('Peer seleccionado:', peer);
+    // Aquí se podría mostrar un modal con detalles del peer
+  }
+
+  onCopyScenario(data: { peer: PeerCompany; event: Event }) {
+    console.log('Copiar escenario de:', data.peer);
+    // Aquí se aplicarían los parámetros del peer al simulador
+  }
+
+  onOpenDetailedComparison() {
+    console.log('Abrir comparativo detallado');
+    // Aquí se abriría una vista más detallada
+  }
+
+  // Cambio de vista
+  setActiveView(view: 'overview' | 'breakdown' | 'comparison' | 'history') {
+    this.activeView.set(view);
   }
 
   getCompanyInitial(companyName: string): string {

@@ -1,1 +1,227 @@
-<p>simulation-panel works!</p>
+<div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div class="bg-gray-800 rounded-lg border border-gray-700 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+    <!-- Header -->
+    <div class="flex justify-between items-center p-6 border-b border-gray-700">
+      <h2 class="text-2xl font-bold text-white">Simulador "¿Qué pasaría si...?"</h2>
+      <button 
+        (click)="closeSimulator.emit()"
+        class="text-gray-400 hover:text-white transition-colors">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="p-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Panel de controles -->
+        <div class="space-y-6">
+          <h3 class="text-lg font-semibold text-white mb-4">Parámetros de Simulación</h3>
+          
+          <!-- Slider: Cambio en Ventas -->
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-white font-medium">Cambio en Ventas (%)</label>
+              <span class="text-blue-400 font-bold">{{ ventasDelta() }}%</span>
+            </div>
+            <input
+              type="range"
+              min="-50"
+              max="100"
+              step="5"
+              [value]="ventasDelta()"
+              (input)="ventasDelta.set(+$any($event.target).value); onSliderChange()"
+              class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider">
+            <div class="flex justify-between text-xs text-gray-400 mt-1">
+              <span>-50%</span>
+              <span>0%</span>
+              <span>+100%</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1">Impacto en el crecimiento de ingresos y capacidad de pago</p>
+          </div>
+
+          <!-- Slider: Mejora en Reputación -->
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-white font-medium">Mejora en Reputación Digital</label>
+              <span class="text-blue-400 font-bold">{{ reputacionDelta() > 0 ? '+' : '' }}{{ reputacionDelta() }}</span>
+            </div>
+            <input
+              type="range"
+              min="-30"
+              max="30"
+              step="1"
+              [value]="reputacionDelta()"
+              (input)="reputacionDelta.set(+$any($event.target).value); onSliderChange()"
+              class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider">
+            <div class="flex justify-between text-xs text-gray-400 mt-1">
+              <span>-30</span>
+              <span>0</span>
+              <span>+30</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1">Cambio absoluto en el score de reputación (0-100)</p>
+          </div>
+
+          <!-- Slider: Mejora DSO -->
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-white font-medium">Mejora en DSO (días)</label>
+              <span class="text-blue-400 font-bold">{{ dsoMejora() > 0 ? '-' : '' }}{{ Math.abs(dsoMejora()) }} días</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="60"
+              step="5"
+              [value]="dsoMejora()"
+              (input)="dsoMejora.set(+$any($event.target).value); onSliderChange()"
+              class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider">
+            <div class="flex justify-between text-xs text-gray-400 mt-1">
+              <span>0</span>
+              <span>30</span>
+              <span>60</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1">Reducción en días de cobro (mejora liquidez)</p>
+          </div>
+
+          <!-- Slider: Cumplimiento de Pagos -->
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-white font-medium">Mejora en Cumplimiento (%)</label>
+              <span class="text-blue-400 font-bold">{{ cumplimientoPagosDelta() > 0 ? '+' : '' }}{{ cumplimientoPagosDelta() }}%</span>
+            </div>
+            <input
+              type="range"
+              min="-25"
+              max="25"
+              step="1"
+              [value]="cumplimientoPagosDelta()"
+              (input)="cumplimientoPagosDelta.set(+$any($event.target).value); onSliderChange()"
+              class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer slider">
+            <div class="flex justify-between text-xs text-gray-400 mt-1">
+              <span>-25%</span>
+              <span>0%</span>
+              <span>+25%</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1">Cambio en el porcentaje de pagos a tiempo</p>
+          </div>
+
+          <!-- Botones de acción -->
+          <div class="flex space-x-3 pt-4">
+            <button 
+              (click)="resetSliders()"
+              class="flex-1 bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors">
+              Reset
+            </button>
+            <button 
+              (click)="saveCurrentScenario()"
+              [disabled]="!hasChanges()"
+              class="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg transition-colors">
+              Guardar Escenario
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel de resultados -->
+        <div class="space-y-6">
+          <h3 class="text-lg font-semibold text-white mb-4">Resultados de Simulación</h3>
+          
+          @if (isSimulating()) {
+            <!-- Loading state -->
+            <div class="flex items-center justify-center p-8">
+              <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+              <span class="ml-3 text-gray-400">Calculando...</span>
+            </div>
+          } @else if (simulationResults()) {
+            <!-- Resultados -->
+            <div class="space-y-4">
+              <!-- Score comparison -->
+              <div class="bg-gray-700 p-4 rounded-lg">
+                <div class="flex justify-between items-center mb-3">
+                  <span class="text-gray-400">Score Crediticio</span>
+                  <button 
+                    (click)="toggleWaterfall()"
+                    class="text-xs text-blue-400 hover:text-blue-300">
+                    {{ showWaterfall() ? 'Ocultar' : 'Ver' }} Waterfall
+                  </button>
+                </div>
+                <div class="flex items-center space-x-4">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-gray-400">{{ originalScore }}</div>
+                    <div class="text-xs text-gray-500">Original</div>
+                  </div>
+                  <div class="text-center">
+                    <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                    </svg>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-3xl font-bold text-white">{{ simulationResults()!.nuevoScore.toFixed(0) }}</div>
+                    <div class="text-xs text-gray-500">Simulado</div>
+                  </div>
+                  <div class="text-center">
+                    <div 
+                      class="text-lg font-bold flex items-center"
+                      [class]="getChangeColor(simulationResults()!.deltaScore)">
+                      {{ getChangeIcon(simulationResults()!.deltaScore) }}
+                      {{ Math.abs(simulationResults()!.deltaScore).toFixed(1) }}
+                    </div>
+                    <div class="text-xs text-gray-500">Cambio</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Waterfall chart -->
+              @if (showWaterfall() && simulationResults()?.waterfall) {
+                <div class="bg-gray-700 p-4 rounded-lg">
+                  <h4 class="text-white font-medium mb-3">Desglose de Cambios</h4>
+                  <div class="space-y-2">
+                    @for (item of simulationResults()!.waterfall; track item.factor) {
+                      <div class="flex items-center">
+                        <div class="w-24 text-xs text-gray-400 truncate">{{ item.factor }}</div>
+                        <div class="flex-1 mx-3">
+                          <div class="relative h-4 bg-gray-600 rounded">
+                            <div 
+                              [class]="getWaterfallBarColor(item)"
+                              class="h-4 rounded transition-all duration-500"
+                              [style.width.%]="getWaterfallBarWidth(item, 20)">
+                            </div>
+                          </div>
+                        </div>
+                        <div 
+                          class="w-16 text-right text-xs font-medium"
+                          [class]="getChangeColor(item.contribucion)">
+                          {{ item.contribucion > 0 ? '+' : '' }}{{ item.contribucion.toFixed(1) }}
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+
+              <!-- Métricas adicionales -->
+              <div class="grid grid-cols-2 gap-4">
+                <div class="bg-gray-700 p-4 rounded-lg text-center">
+                  <div class="text-2xl font-bold text-white">{{ (simulationResults()!.nuevaPD * 100).toFixed(2) }}%</div>
+                  <div class="text-xs text-gray-400">Nueva PD</div>
+                </div>
+                <div class="bg-gray-700 p-4 rounded-lg text-center">
+                  <div class="text-2xl font-bold text-white">${{ (simulationResults()!.nuevoLimite / 1000).toFixed(0) }}K</div>
+                  <div class="text-xs text-gray-400">Nuevo Límite</div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <!-- Estado inicial -->
+            <div class="text-center p-8 text-gray-400">
+              <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+              </svg>
+              <p>Arrastra los sliders para ver cómo afectarían los cambios al score y riesgo estimado</p>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
