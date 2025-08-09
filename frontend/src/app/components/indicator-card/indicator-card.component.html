@@ -1,0 +1,87 @@
+<div 
+  class="card cursor-pointer transition-all duration-200 hover:shadow-md"
+  [class.ring-2]="isHighlighted"
+  [class.ring-primary-500]="isHighlighted"
+  (mouseenter)="onMouseEnter()"
+  (mouseleave)="onMouseLeave()">
+  
+  <!-- Header con nombre y badge de estado -->
+  <div class="flex items-center justify-between mb-3">
+    <h4 class="text-sm font-medium text-gray-900 dark:text-white">
+      {{ config.nombre }}
+    </h4>
+    <span [class]="'px-2 py-1 text-xs font-medium rounded-full ' + getStatusColor()">
+      {{ getStatusLabel() }}
+    </span>
+  </div>
+
+  <!-- Valor principal -->
+  <div class="mb-4">
+    <div class="text-2xl font-bold text-gray-900 dark:text-white">
+      {{ formatValue(indicator.valor) }}
+    </div>
+    <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+      {{ config.descripcion }}
+    </div>
+  </div>
+
+  <!-- Comparación con sector -->
+  <div class="space-y-2">
+    <div class="flex items-center justify-between text-sm">
+      <span class="text-gray-600 dark:text-gray-400">Promedio sector:</span>
+      <span class="font-medium text-gray-900 dark:text-white">
+        {{ formatValue(sectorAverage) }}
+      </span>
+    </div>
+
+    <!-- Diferencia vs sector -->
+    <div class="flex items-center justify-between text-sm">
+      <span class="text-gray-600 dark:text-gray-400">Diferencia:</span>
+      <div class="flex items-center space-x-1">
+        <span 
+          [class]="getDifferenciaVsSector().esMejor ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
+          class="font-medium">
+          {{ getDifferenciaVsSector().porcentaje >= 0 ? '+' : '' }}{{ getDifferenciaVsSector().porcentaje.toFixed(1) }}%
+        </span>
+        
+        <!-- Icono de tendencia -->
+        <svg 
+          *ngIf="getDifferenciaVsSector().esMejor" 
+          class="w-4 h-4 text-green-600 dark:text-green-400" 
+          fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+        </svg>
+        
+        <svg 
+          *ngIf="!getDifferenciaVsSector().esMejor" 
+          class="w-4 h-4 text-red-600 dark:text-red-400" 
+          fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Barra de progreso visual -->
+    <div class="mt-3">
+      <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
+        <span>Rango ideal</span>
+        <span>{{ formatValue(config.rangoIdeal.min) }} - {{ formatValue(config.rangoIdeal.max) }}</span>
+      </div>
+      
+      <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 relative">
+        <!-- Rango ideal -->
+        <div 
+          class="absolute h-2 bg-green-300 dark:bg-green-600 rounded-full"
+          [style.left.%]="0"
+          [style.width.%]="100">
+        </div>
+        
+        <!-- Valor actual -->
+        <div 
+          class="absolute h-2 w-1 bg-gray-900 dark:bg-white rounded-full"
+          [style.left.%]="getProgressPosition()">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

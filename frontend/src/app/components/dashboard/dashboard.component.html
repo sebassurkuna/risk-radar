@@ -1,0 +1,192 @@
+<div class="min-h-screen bg-gray-900 text-white">
+  <!-- Container principal -->
+  <div class="flex">
+    <!-- Sidebar izquierdo con selector de empresas -->
+    <div class="w-80 bg-gray-800 min-h-screen p-6 border-r border-gray-700">
+      <!-- Search bar -->
+      <div class="mb-6">
+        <div class="relative">
+          <input 
+            type="text" 
+            placeholder="Search for a company"
+            [value]="searchTerm()"
+            (input)="onSearchInput($event)"
+            class="w-full bg-gray-700 text-white px-4 py-3 rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none pl-10">
+          <div class="absolute left-3 top-3.5">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de empresas -->
+      <div class="space-y-3">
+        @for (company of filteredCompanies(); track company.id) {
+          <div 
+            [class]="selectedCompany()?.id === company.id ? 
+              'bg-green-600 text-white company-active' : 
+              'bg-gray-700 text-white hover:bg-gray-600'"
+            class="p-4 rounded-lg flex items-center space-x-3 cursor-pointer transition-colors sidebar-company"
+            (click)="selectCompany(company)">
+            <div 
+              [class]="getCompanyColor(company.sector)"
+              class="w-8 h-8 rounded flex items-center justify-center text-white font-bold">
+              {{ getCompanyInitial(company.nombre) }}
+            </div>
+            <div>
+              <div class="font-medium">{{ company.nombre }}</div>
+              <div 
+                [class]="selectedCompany()?.id === company.id ? 'text-green-200' : 'text-gray-400'"
+                class="text-sm">{{ company.sector }}</div>
+            </div>
+          </div>
+        }
+
+        @if (filteredCompanies().length === 0 && searchTerm()) {
+          <div class="text-center p-4 text-gray-400">
+            <p>No se encontraron empresas que coincidan con "{{ searchTerm() }}"</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Contenido principal -->
+    <div class="flex-1 p-6">
+      <!-- Header del dashboard -->
+      <div class="mb-8">
+        @if (selectedCompany()) {
+          <h1 class="text-3xl font-bold text-white mb-2">{{ selectedCompany()!.nombre }} Dashboard</h1>
+          <p class="text-gray-400">{{ selectedCompany()!.sector }} | {{ selectedCompany()!.id.includes('pub') ? 'Public' : 'Private' }}</p>
+        } @else {
+          <h1 class="text-3xl font-bold text-white mb-2">Risk Radar Dashboard</h1>
+          <p class="text-gray-400">Selecciona una empresa para comenzar</p>
+        }
+      </div>
+
+      <!-- Credit Score (Nuevo diseño circular) -->
+      @if (companyScore()) {
+        <div class="mb-8">
+          <div class="flex justify-center">
+            <div class="bg-gray-800 p-8 rounded-2xl border border-gray-700 shadow-xl backdrop-blur-sm">
+              <div class="flex flex-col items-center">
+                <!-- Círculo del score -->
+                <div class="relative w-72 h-72 mb-6">
+                  <!-- SVG para el segmento circular -->
+                  <svg 
+                    class="w-72 h-72 score-circle transform " 
+                    viewBox="0 0 300 300">
+                    
+                    <!-- Arco de fondo blanco (225° - lo que falta por completar) -->
+                    <path
+                      d="M 29.9 199.8 A 130 130 0 1 1 270.1 199.8"
+                      stroke="white"
+                      stroke-width="14"
+                      fill="none"
+                      stroke-linecap="round"
+                      class="opacity-30">
+                    </path>
+                    
+                    <!-- Arco de progreso (se llena según el score) -->
+                    <path
+                      d="M 29.9 199.8 A 130 130 0 1 1 270.1 199.8"
+                      [attr.stroke]="getScoreColor(companyScore()!.total)"
+                      stroke-width="14"
+                      fill="none"
+                      stroke-linecap="round"
+                      [attr.stroke-dasharray]="511"
+                      [attr.stroke-dashoffset]="511 - (companyScore()!.total / 100) * 511"
+                      class="transition-all duration-2000 ease-out">
+                    </path>
+                  </svg>
+                  
+                  <!-- Contenido del círculo -->
+                  <div class="absolute inset-0 flex flex-col items-center justify-center mt-2">
+                    <div class="text-7xl font-bold text-white mb-3 tracking-tight">
+                      {{ Math.round(companyScore()!.total * 10) }}
+                    </div>
+                    <div 
+                      class="text-xl font-bold tracking-wide"
+                      [style.color]="getScoreColor(companyScore()!.total)">
+                      {{ getScoreCategory(companyScore()!.total) }}
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Texto descriptivo -->
+                <div class="text-center">
+                  <p class="text-gray-400 text-sm mb-1">Clasificación de</p>
+                  <p class="text-white font-bold text-xl tracking-wider">RISK RADAR</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Key Metrics -->
+      @if (currentMetrics()) {
+        <div class="mb-8">
+          <h2 class="text-xl font-semibold text-white mb-4">Key Metrics</h2>
+          <div class="grid grid-cols-3 gap-6">
+            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 metric-card">
+              <div class="text-gray-400 text-sm mb-2">Revenue</div>
+              <div class="text-2xl font-bold text-white">{{ currentMetrics()!.revenue }}</div>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 metric-card">
+              <div class="text-gray-400 text-sm mb-2">Profit Margin</div>
+              <div class="text-2xl font-bold text-white">{{ currentMetrics()!.profitMargin }}</div>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 metric-card">
+              <div class="text-gray-400 text-sm mb-2">Debt-to-Equity Ratio</div>
+              <div class="text-2xl font-bold text-white">{{ currentMetrics()!.debtEquityRatio }}</div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Metrics Modifier -->
+      <div>
+        <h2 class="text-xl font-semibold text-white mb-4">Metrics Modifier</h2>
+        <div class="bg-gray-800 p-6 rounded-lg border border-gray-700 space-y-6">
+          <div>
+            <label class="block text-gray-400 text-sm mb-2">Revenue Increase (%)</label>
+            <input 
+              type="text" 
+              placeholder="Enter percentage"
+              class="w-full bg-gray-700 text-white px-4 py-3 rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none">
+          </div>
+          
+          <div>
+            <label class="block text-gray-400 text-sm mb-2">Profit Margin Change (%)</label>
+            <input 
+              type="text" 
+              placeholder="Enter percentage"
+              class="w-full bg-gray-700 text-white px-4 py-3 rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none">
+          </div>
+          
+          <div>
+            <label class="block text-gray-400 text-sm mb-2">Debt-to-Equity Ratio Change</label>
+            <input 
+              type="text" 
+              placeholder="Enter change"
+              class="w-full bg-gray-700 text-white px-4 py-3 rounded-lg border border-gray-600 focus:border-blue-500 focus:outline-none">
+          </div>
+
+          <div class="pt-4">
+            <button class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors w-full">
+              Calculate New Score
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Company Selector Modal -->
+  <app-company-selector-modal
+    *ngIf="showCompanyModal()"
+    (companySelected)="onCompanySelected($event)"
+    (closed)="closeCompanyModal()">
+  </app-company-selector-modal>
+</div>

@@ -1,0 +1,55 @@
+/* Dashboard Dark Theme */
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: #1a1a1a;
+}
+
+.sidebar-company {
+  transition: all 0.2s ease;
+}
+
+.sidebar-company:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.progress-bar {
+  transition: width 0.8s ease-in-out;
+}
+
+.metric-card {
+  transition: all 0.2s ease;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+}
+
+input:focus {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.company-active {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+/* Estilos para el score circular */
+.score-circle {
+  filter: none; /* Quitar iluminación */
+}
+
+/* Animación para el círculo de progreso */
+@keyframes scoreProgress {
+  from {
+    stroke-dashoffset: 511; /* Arco completo de 225° con radio reducido */
+  }
+  to {
+    stroke-dashoffset: var(--target-offset);
+  }
+}
+
+.score-circle circle:last-child {
+  animation: scoreProgress 2s ease-out forwards;
+}

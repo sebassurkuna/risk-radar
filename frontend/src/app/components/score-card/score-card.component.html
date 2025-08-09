@@ -1,0 +1,76 @@
+<div *ngIf="score" class="card">
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
+        Score de Riesgo Crediticio
+      </h2>
+      <p *ngIf="company" class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+        {{ company.nombre }}
+      </p>
+    </div>
+    
+    <!-- Simulation Badge -->
+    <div *ngIf="simulationActive" class="flex items-center space-x-2 px-3 py-1 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-full">
+      <div class="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+      <span class="text-sm font-medium text-blue-700 dark:text-blue-400">Simulación activa</span>
+    </div>
+  </div>
+
+  <div class="flex items-center space-x-8">
+    <!-- Score Display -->
+    <div class="flex-shrink-0">
+      <div [class]="'inline-flex items-center justify-center w-32 h-32 rounded-full border-4 ' + getScoreBgColor(score.total)">
+        <div class="text-center">
+          <div [class]="'text-3xl font-bold ' + getScoreColor(score.total)">
+            {{ score.total.toFixed(1) }}
+          </div>
+          <div class="text-sm font-medium text-gray-600 dark:text-gray-400">
+            / 100
+          </div>
+        </div>
+      </div>
+      
+      <div class="text-center mt-3">
+        <span [class]="'inline-block px-3 py-1 rounded-full text-sm font-medium ' + getScoreBgColor(score.total) + ' ' + getScoreColor(score.total)">
+          {{ getScoreLabel(score.total) }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Score Breakdown -->
+    <div class="flex-1 min-w-0">
+      <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">
+        Desglose por Indicador
+      </h3>
+      
+      <div class="space-y-3">
+        <div *ngFor="let item of score.breakdown" class="flex items-center justify-between">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center space-x-3">
+              <span class="text-sm font-medium text-gray-900 dark:text-white truncate">
+                {{ item.nombre }}
+              </span>
+              <span class="text-xs text-gray-500 dark:text-gray-400">
+                ({{ (item.peso * 100).toFixed(0) }}%)
+              </span>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="mt-1 w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+              <div 
+                class="bg-primary-600 h-2 rounded-full transition-all duration-300"
+                [style.width.%]="item.contribucion">
+              </div>
+            </div>
+          </div>
+          
+          <div class="ml-4 flex-shrink-0">
+            <span class="text-sm font-semibold text-gray-900 dark:text-white">
+              {{ item.contribucion.toFixed(1) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
